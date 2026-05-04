@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resource Booking System — Banker's Algorithm</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --surface3: #1e2d45;
+      --border: #2a3a55;
+      --accent: #00d4ff;
+      --accent2: #ff6b35;
+      --accent3: #7fff6b;
+      --warn: #ffcc00;
+      --danger: #ff4444;
+      --text: #e8edf5;
+      --text2: #8899bb;
+      --text3: #4a6080;
+      --room: #00d4ff;
+      --proj: #a855f7;
+      --work: #ff6b35;
+      --font-display: 'Syne', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --radius: 10px;
+      --glow: 0 0 20px rgba(0, 212, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    ::selection {
+      background: rgba(0, 212, 255, 0.3)
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--surface)
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px
+    }
+
+    /* ── Grid Layout ── */
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #0d1526 0%, #0b1e35 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent), #0080ff);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1
+    }
+
+    .brand p {
+      font-size: .72rem;
+      color: var(--text2);
+      font-family: var(--font-mono);
+      margin-top: 2px
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 20px
+    }
+
+    .hstat {
+      text-align: right
+    }
+
+    .hstat-val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      line-height: 1
+    }
+
+    .hstat-label {
+      font-size: .65rem;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: .08em
+    }
+
+    /* ── Main ── */
+    main {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 0;
+      overflow: hidden
+    }
+
+    /* ── Left Panel ── */
+    .left-panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .panel-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .panel-section:last-child {
+      border-bottom: none
+    }
+
+    .section-title {
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--text3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border)
+    }
+
+    /* Resource bars */
+    .resource-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .resource-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 5px
+    }
+
+    .rb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .rb-name {
+      font-size: .78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .rb-icon {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px
+    }
+
+    .rb-nums {
+      font-family: var(--font-mono);
+      font-size: .75rem;
+      color: var(--text2)
+    }
+
+    .rb-track {
+      height: 8px;
+      background: var(--surface3);
+      border-radius: 4px;
+      overflow: hidden
+    }
+
+    .rb-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .4s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .rb-sublabel {
+      display: flex;
+      justify-content: space-between;
+      font-size: .62rem;
+      color: var(--text3);
+      font-family: var(--font-mono)
+    }
+
+    /* Form controls */
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px
+    }
+
+    .form-row label {
+      font-size: .72rem;
+      color: var(--text2);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em
+    }
+
+    select,
+    input[type=number],
+    input[type=text] {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: .84rem;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      outline: none;
+      width: 100%;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1)
+    }
+
+    .resource-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px
+    }
+
+    .ri-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .ri-group label {
+      font-size: .65rem;
+      color: var(--text3);
+      text-align: center
+    }
+
+    .ri-group input {
+      text-align: center;
+      padding: 8px 4px
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: .85rem;
+      cursor: pointer;
+      letter-spacing: .02em;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0080ff);
+      color: #000
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0, 212, 255, 0.3)
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--accent2), #e63e10);
+      color: #fff
+    }
+
+    .btn-danger:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px)
+    }
+
+    .btn-secondary {
+      background: var(--surface3);
+      color: var(--text);
+      border: 1px solid var(--border)
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
+    .btn:active {
+      transform: translateY(0)
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px
+    }
+
+    .btn-group .btn {
+      flex: 1
+    }
+
+    /* ── Right Panel ── */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 24px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      padding: 14px 20px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: .8rem;
+      border: none;
+      background: none;
+      color: var(--text3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      letter-spacing: .03em;
+      transition: color .2s, border-color .2s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent)
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text)
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: none
+    }
+
+    .tab-content.active {
+      display: block
+    }
+
+    /* Matrix table */
+    .matrix-wrap {
+      overflow-x: auto;
+      margin-bottom: 24px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem
+    }
+
+    thead th {
+      padding: 10px 14px;
+      text-align: center;
+      font-size: .68rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text3);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th:first-child {
+      text-align: left
+    }
+
+    tbody tr {
+      transition: background .15s
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03)
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(42, 58, 85, 0.5);
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    tbody td:first-child {
+      text-align: left;
+      font-family: var(--font-display);
+      font-weight: 600
+    }
+
+    .user-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .th-group {
+      background: rgba(0, 212, 255, 0.05);
+      border-bottom: 2px solid var(--accent) !important
+    }
+
+    .th-alloc {
+      background: rgba(168, 85, 247, 0.05);
+      border-bottom: 2px solid var(--proj) !important
+    }
+
+    .th-need {
+      background: rgba(255, 107, 53, 0.05);
+      border-bottom: 2px solid var(--work) !important
+    }
+
+    .cell-val {
+      display: inline-block;
+      min-width: 28px;
+      text-align: center
+    }
+
+    .cell-high {
+      color: var(--warn);
+      font-weight: 700
+    }
+
+    .cell-zero {
+      color: var(--text3)
+    }
+
+    /* Safe sequence */
+    .safe-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .safe-badge.safe {
+      background: rgba(127, 255, 107, 0.12);
+      color: var(--accent3);
+      border: 1px solid rgba(127, 255, 107, 0.3)
+    }
+
+    .safe-badge.unsafe {
+      background: rgba(255, 68, 68, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(255, 68, 68, 0.3)
+    }
+
+    .safe-sequence {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+      padding: 16px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .seq-user {
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: .82rem;
+      font-family: var(--font-mono);
+      animation: popIn .3s ease both;
+    }
+
+    .seq-arrow {
+      color: var(--text3);
+      font-size: 1.1rem;
+      flex-shrink: 0
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.7)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    /* Log entries */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .log-entry {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border-left: 3px solid transparent;
+      background: var(--surface2);
+      animation: slideIn .3s ease;
+    }
+
+    .log-entry.granted {
+      border-color: var(--accent3)
+    }
+
+    .log-entry.denied {
+      border-color: var(--danger)
+    }
+
+    .log-entry.warning {
+      border-color: var(--warn)
+    }
+
+    .log-entry.info {
+      border-color: var(--accent)
+    }
+
+    .log-entry.release {
+      border-color: var(--proj)
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px
+    }
+
+    .log-title {
+      font-weight: 700;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .log-time {
+      font-family: var(--font-mono);
+      font-size: .65rem;
+      color: var(--text3)
+    }
+
+    .log-body {
+      font-size: .78rem;
+      color: var(--text2);
+      line-height: 1.5
+    }
+
+    .log-safe-seq {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px
+    }
+
+    .log-seq-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: .68rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    /* Add user form */
+    .add-user-card {
+      background: var(--surface2);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .add-user-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    /* Algo visualiser */
+    .algo-step {
+      padding: 16px;
+      margin-bottom: 12px;
+      border-radius: var(--radius);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .algo-step::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+    }
+
+    .algo-step.step-pass::before {
+      background: var(--accent3)
+    }
+
+    .algo-step.step-fail::before {
+      background: var(--danger)
+    }
+
+    .algo-step.step-warn::before {
+      background: var(--warn)
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: .7rem;
+      color: var(--text3);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .step-title {
+      font-weight: 700;
+      font-size: .9rem;
+      margin-bottom: 6px
+    }
+
+    .step-detail {
+      font-size: .78rem;
+      color: var(--text2);
+      line-height: 1.5;
+      font-family: var(--font-mono)
+    }
+
+    .step-result {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: .72rem;
+      font-weight: 700;
+    }
+
+    .result-pass {
+      background: rgba(127, 255, 107, 0.15);
+      color: var(--accent3)
+    }
+
+    .result-fail {
+      background: rgba(255, 68, 68, 0.15);
+      color: var(--danger)
+    }
+
+    .result-wait {
+      background: rgba(255, 204, 0, 0.15);
+      color: var(--warn)
+    }
+
+    /* system config */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px
+    }
+
+    .config-card {
+      background: var(--surface3);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .config-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      font-family: var(--font-mono)
+    }
+
+    .config-label {
+      font-size: .65rem;
+      color: var(--text3);
+      margin-top: 4px;
+      line-height: 1.3
+    }
+
+    /* modal overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: none;
+      place-items: center;
+    }
+
+    .modal-overlay.open {
+      display: grid
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      width: 500px;
+      max-width: 95vw;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      animation: modalIn .25s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(.92)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 20px;
+      top: 18px;
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color .2s
+    }
+
+    .modal-close:hover {
+      color: var(--text)
+    }
+
+    /* toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 8px
+    }
+
+    .toast {
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      font-size: .82rem;
+      font-weight: 600;
+      min-width: 240px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn .3s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .toast.success {
+      background: #0d2e1a;
+      border: 1px solid var(--accent3);
+      color: var(--accent3)
+    }
+
+    .toast.error {
+      background: #2e0d0d;
+      border: 1px solid var(--danger);
+      color: var(--danger)
+    }
+
+    .toast.info {
+      background: #0d1e2e;
+      border: 1px solid var(--accent);
+      color: var(--accent)
+    }
+
+    .toast.warning {
+      background: #2a2000;
+      border: 1px solid var(--warn);
+      color: var(--warn)
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(30px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    @keyframes toastOut {
+      to {
+        opacity: 0;
+        transform: translateX(30px)
+      }
+    }
+
+    /* Misc utility */
+    .gap {
+      height: 16px
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text3);
+      font-size: .85rem
+    }
+
+    .empty-state .icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: .68rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .chip-room {
+      background: rgba(0, 212, 255, 0.15);
+      color: var(--room)
+    }
+
+    .chip-proj {
+      background: rgba(168, 85, 247, 0.15);
+      color: var(--proj)
+    }
+
+    .chip-work {
+      background: rgba(255, 107, 53, 0.15);
+      color: var(--work)
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px
+    }
+
+    .section-header h2 {
+      font-size: 1rem;
+      font-weight: 800
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0
+    }
+
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .7rem;
+      color: var(--text3);
+      flex-shrink: 0;
+    }
+
+    .footer-alg {
+      font-family: var(--font-mono);
+      color: var(--accent)
+    }
+
+    /* Pulsing dot */
+    .pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent3);
+      position: relative
+    }
+
+    .pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--accent3);
+      animation: pulsing 1.5s ease infinite
+    }
+
+    @keyframes pulsing {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+
+      50% {
+        transform: scale(2.2);
+        opacity: 0
+      }
+    }
+
+    /* Highlight new row */
+    @keyframes rowHighlight {
+      0% {
+        background: rgba(0, 212, 255, 0.15)
+      }
+
+      100% {
+        background: transparent
+      }
+    }
+
+    .row-new {
+      animation: rowHighlight 1.5s ease
+    }
+
+    /* Column highlight headers */
+    .col-cr {
+      color: var(--room) !important
+    }
+
+    .col-pj {
+      color: var(--proj) !important
+    }
+
+    .col-ws {
+      color: var(--work) !important
+    }
+
+    /* scrollbar within panels */
+    .left-panel::-webkit-scrollbar {
+      width: 4px
+    }
+
+    .right-panel ::-webkit-scrollbar {
+      width: 4px
+    }
+
+    .card {
+      background: #0f172a;
+      padding: 20px;
+      border-radius: 12px;
+      color: white;
+      margin-top: 20px;
+    }
+
+    .status {
+      padding: 8px 15px;
+      border-radius: 20px;
+      display: inline-block;
+      font-weight: bold;
+    }
+
+    .status.safe {
+      background: #22c55e;
+    }
+
+    .status.unsafe {
+      background: #ef4444;
+    }
+
+    .sequence {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    .chip {
+      background: #2563eb;
+      padding: 5px 10px;
+      border-radius: 10px;
+      margin: 3px;
+      display: inline-block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- ═══ HEADER ═══ -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🏛️</div>
+        <div>
+          <h1>Resource Booking System</h1>
+          <p>Deadlock Avoidance via Banker's Algorithm</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="hstat">
+          <div class="hstat-val" id="hstat-users">5</div>
+          <div class="hstat-label">Active Users</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-val" id="hstat-reqs">0</div>
+          <div class="hstat-label">Requests</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-val" id="hstat-granted">0</div>
+          <div class="hstat-label">Granted</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-val" id="hstat-denied">0</div>
+          <div class="hstat-label">Denied</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══ MAIN ═══ -->
+    <main>
+
+      <!-- ── LEFT PANEL ── -->
+      <div class="left-panel">
+
+        <!-- Resource Availability -->
+        <div class="panel-section">
+          <div class="section-title">Available Resources</div>
+          <div class="resource-bar-group" id="res-bars"></div>
+        </div>
+
+        <!-- Book Request -->
+        <div class="panel-section">
+          <div class="section-title">New Booking Request</div>
+          <div class="form-row">
+            <label>Select User</label>
+            <select id="req-user"></select>
+          </div>
+          <div class="form-row">
+            <label>Resources Needed</label>
+            <div class="resource-inputs">
+              <div class="ri-group">
+                <label>🏢 Rooms</label>
+                <input type="number" id="req-rooms" value="0" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>📽 Projs</label>
+                <input type="number" id="req-proj" value="0" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>💼 Works</label>
+                <input type="number" id="req-work" value="0" min="0" />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="submitRequest()">
+            <span>⚡</span> Submit Booking Request
+          </button>
+        </div>
+
+        <!-- Release Resources -->
+        <div class="panel-section">
+          <div class="section-title">Release Resources</div>
+          <div class="form-row">
+            <label>Select User</label>
+            <select id="rel-user"></select>
+          </div>
+          <div class="form-row">
+            <label>Amount to Release</label>
+            <div class="resource-inputs">
+              <div class="ri-group">
+                <label>🏢 Rooms</label>
+                <input type="number" id="rel-rooms" value="0" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>📽 Projs</label>
+                <input type="number" id="rel-proj" value="0" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>💼 Works</label>
+                <input type="number" id="rel-work" value="0" min="0" />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="submitRelease()">
+            <span>🔓</span> Release Resources
+          </button>
+        </div>
+
+        <!-- Add User -->
+        <div class="panel-section">
+          <div class="section-title">Add New User</div>
+          <div class="form-row">
+            <label>Name</label>
+            <input type="text" id="new-user-name" placeholder="e.g. Frank" />
+          </div>
+          <div class="form-row">
+            <label>Maximum Need <span style="color:var(--text3)">(max ever needed)</span></label>
+            <div class="resource-inputs">
+              <div class="ri-group">
+                <label>🏢 Rooms</label>
+                <input type="number" id="new-max-rooms" value="1" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>📽 Projs</label>
+                <input type="number" id="new-max-proj" value="1" min="0" />
+              </div>
+              <div class="ri-group">
+                <label>💼 Works</label>
+                <input type="number" id="new-max-work" value="1" min="0" />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-secondary" onclick="addUser()">
+            <span>➕</span> Register User
+          </button>
+        </div>
+
+        <!-- System Config -->
+        <div class="panel-section">
+          <div class="section-title">System Configuration</div>
+          <div class="config-grid">
+            <div class="config-card">
+              <div class="config-val" style="color:var(--room)" id="cfg-total-rooms">10</div>
+              <div class="config-label">Total Conf.<br>Rooms</div>
+            </div>
+            <div class="config-card">
+              <div class="config-val" style="color:var(--proj)" id="cfg-total-proj">5</div>
+              <div class="config-label">Total<br>Projectors</div>
+            </div>
+            <div class="config-card">
+              <div class="config-val" style="color:var(--work)" id="cfg-total-work">7</div>
+              <div class="config-label">Total<br>Workspaces</div>
+            </div>
+          </div>
+          <div class="gap"></div>
+          <button class="btn btn-secondary" onclick="openResetModal()">⚙️ Reset System</button>
+        </div>
+
+        <!-- C-Backend Integration -->
+        <div class="panel-section"
+          style="background: rgba(168, 85, 247, 0.05); border-top: 1px solid rgba(168, 85, 247, 0.2);">
+          <div class="section-title" style="color: var(--proj)">C-Backend Integration</div>
+          <p style="font-size: 0.75rem; color: var(--text2); margin-bottom: 12px; line-height: 1.4;">Execute the
+            standalone Banker's Algorithm compiled binary via the Node.js server.</p>
+          <button class="btn btn-primary"
+            style="background: linear-gradient(135deg, var(--proj), #7000ff); color: #fff; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);"
+            onclick="runC(); switchTab('c-backend', document.getElementById('tab-btn-c-backend'))">
+            <span>🚀</span> Run Booking System
+          </button>
+        </div>
+
+      </div><!-- /left-panel -->
+
+      <!-- ── RIGHT PANEL ── -->
+      <div class="right-panel">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('matrix',this)">📊 State Matrix</button>
+          <button class="tab-btn" onclick="switchTab('safety',this)">🔒 Safety Check</button>
+          <button class="tab-btn" onclick="switchTab('log',this)">📋 Request Log</button>
+          <button class="tab-btn" onclick="switchTab('algo',this)">🧮 Algorithm</button>
+          <button class="tab-btn" id="tab-btn-c-backend" onclick="switchTab('c-backend',this)">🖥️ Output</button>
+        </div>
+
+        <!-- TAB: Matrix -->
+        <div id="tab-matrix" class="tab-content active">
+          <div class="section-header">
+            <h2>Resource Allocation Matrix</h2>
+            <div id="system-status-badge"></div>
+          </div>
+          <div class="matrix-wrap" id="matrix-table-wrap"></div>
+
+          <div class="divider"></div>
+          <div class="section-header">
+            <h2>Safe Execution Sequence</h2>
+          </div>
+          <div id="safe-seq-display"></div>
+        </div>
+
+        <!-- TAB: Safety -->
+        <div id="tab-safety" class="tab-content">
+          <div class="section-header">
+            <h2>Safety Algorithm Trace</h2>
+          </div>
+          <div id="safety-trace"></div>
+        </div>
+
+        <!-- TAB: Log -->
+        <div id="tab-log" class="tab-content">
+          <div class="section-header">
+            <h2>Booking Request Log</h2>
+            <button class="btn btn-secondary" style="width:auto;padding:6px 14px;font-size:.75rem"
+              onclick="clearLog()">Clear</button>
+          </div>
+          <div class="log-list" id="log-list">
+            <div class="empty-state">
+              <div class="icon">📋</div>No requests yet
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: Algo -->
+        <div id="tab-algo" class="tab-content">
+          <div class="section-header">
+            <h2>Banker's Algorithm — How It Works</h2>
+          </div>
+          <div id="last-request-trace"></div>
+          <div class="divider"></div>
+          <div id="algo-explainer"></div>
+        </div>
+
+        <!-- TAB: C-Backend -->
+        <div id="tab-c-backend" class="tab-content">
+          <div class="section-header">
+            <h2>Compiled C-Backend Output</h2>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text2); margin-bottom: 20px;">
+            Results from executing the <code>booking.exe</code> compiled binary via Node.js. This demonstrates the
+            full-stack integration between the web UI and the Banker's Algorithm written in C.
+          </p>
+          <div id="result-card" class="card" style="margin-top: 0;">
+            <div class="empty-state">
+              <div class="icon">🚀</div>Click "Run Booking System" to see the output.
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /right-panel -->
+    </main>
+    <p id="output"></p>
+    <!-- Footer -->
+    <footer>
+      <span>Online Booking System — Deadlock Avoidance Simulator</span>
+      <span class="footer-alg">Banker's Algorithm (Dijkstra, 1965) &nbsp;|&nbsp; C Implementation Available</span>
+      <span><span class="pulse"></span> &nbsp;System Live</span>
+    </footer>
+  </div>
+
+  <!-- Reset Modal -->
+  <div class="modal-overlay" id="reset-modal">
+    <div class="modal" style="position:relative">
+      <button class="modal-close" onclick="closeResetModal()">✕</button>
+      <h2>⚙️ Configure System</h2>
+      <div class="form-row">
+        <label>Total Conference Rooms</label>
+        <input type="number" id="cfg-rooms-input" value="10" min="1" />
+      </div>
+      <div class="form-row">
+        <label>Total Projectors</label>
+        <input type="number" id="cfg-proj-input" value="5" min="1" />
+      </div>
+      <div class="form-row">
+        <label>Total Workspaces</label>
+        <input type="number" id="cfg-work-input" value="7" min="1" />
+      </div>
+      <div class="gap"></div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="closeResetModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="applyReset()">Apply & Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════
+       BANKER'S ALGORITHM ENGINE (mirrors bankers_algorithm.c)
+       ═══════════════════════════════════════════════════════ */
+
+    const R = 3; // resources: Conf.Rooms, Projectors, Workspaces
+    const RESOURCE_NAMES = ['Conference Rooms', 'Projectors', 'Workspaces'];
+    const RESOURCE_ICONS = ['🏢', '📽', '💼'];
+    const RESOURCE_COLORS = ['var(--room)', 'var(--proj)', 'var(--work)'];
+    const USER_COLORS = ['#00d4ff', '#a855f7', '#ff6b35', '#7fff6b', '#ffcc00', '#ff69b4', '#4fc3f7', '#80cbc4'];
+
+    let state = {
+      total: [10, 5, 7],
+      available: [3, 3, 2],
+      users: [
+        { name: 'Alice', allocation: [0, 1, 0], maximum: [7, 5, 3] },
+        { name: 'Bob', allocation: [2, 0, 0], maximum: [3, 2, 2] },
+        { name: 'Carol', allocation: [3, 0, 2], maximum: [9, 0, 2] },
+        { name: 'Dave', allocation: [2, 1, 1], maximum: [2, 2, 2] },
+        { name: 'Eve', allocation: [0, 0, 2], maximum: [4, 3, 3] },
+      ]
+    };
+
+    let logEntries = [];
+    let reqCount = 0, grantedCount = 0, deniedCount = 0;
+
+    function getNeed(u) { return u.maximum.map((m, j) => m - u.allocation[j]); }
+
+    /* Safety Algorithm — returns {safe, sequence, trace} */
+    function safetyAlgorithm() {
+      const n = state.users.length;
+      const work = [...state.available];
+      const finish = new Array(n).fill(false);
+      const seq = [];
+      const trace = [];
+
+      let found = true;
+      while (found) {
+        found = false;
+        for (let i = 0; i < n; i++) {
+          if (finish[i]) continue;
+          const need = getNeed(state.users[i]);
+          const canFinish = need.every((v, j) => v <= work[j]);
+          if (canFinish) {
+            const step = {
+              user: state.users[i].name, idx: i,
+              need: [...need], work: [...work],
+              after: work.map((w, j) => w + state.users[i].allocation[j])
+            };
+            for (let j = 0; j < R; j++) work[j] += state.users[i].allocation[j];
+            finish[i] = true;
+            seq.push(i);
+            step.workAfter = [...work];
+            trace.push(step);
+            found = true;
+          }
+        }
+      }
+      const safe = finish.every(Boolean);
+      return { safe, seq, trace };
+    }
+
+    function runC() {
+      fetch("http://localhost:3000/run")
+        .then(res => res.text())
+        .then(text => {
+          let status = "SAFE";
+          let sequence = [];
+          let available = [];
+
+          try {
+            if (text.includes("UNSAFE")) status = "UNSAFE";
+
+            let seqMatches = [...text.matchAll(/Safe sequence:\s+(.*)/g)];
+            if (seqMatches.length > 0) {
+              let lastSeqMatch = seqMatches[seqMatches.length - 1][1];
+              sequence = lastSeqMatch.split('→').map(s => s.trim());
+            }
+
+            let availMatches = [...text.matchAll(/Available Resources:\s+(\d+)\s+(\d+)\s+(\d+)/g)];
+            if (availMatches.length > 0) {
+              let lastAvailMatch = availMatches[availMatches.length - 1];
+              available = [lastAvailMatch[1], lastAvailMatch[2], lastAvailMatch[3]];
+            }
+
+            let html = `
+            <div class="status ${status.toLowerCase()}">
+                ${status}
+            </div>
+
+            <h3>Safe Sequence</h3>
+            <div class="sequence">
+            `;
+
+            sequence.forEach(p => {
+              if (p) html += `<span class="chip">${p}</span> → `;
+            });
+
+            if (sequence.length > 0) {
+              html = html.slice(0, -3);
+            } else {
+              html += `<em>None</em>`;
+            }
+
+            html += `
+            </div>
+
+            <h3>Available Resources</h3>
+            <div style="font-size: 1.2rem; margin-top: 5px;">${available.join(" , ") || "Unknown"}</div>
+            
+            <div style="margin-top: 20px;">
+                <button onclick="document.getElementById('term-out').style.display = document.getElementById('term-out').style.display === 'none' ? 'block' : 'none'" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; display: inline-block; width: auto;">Toggle Console Output</button>
+                <pre id="term-out" style="display:none; background: #000; color: #0f0; padding: 15px; border-radius: 8px; font-family: monospace; overflow-x: auto; font-size: 12px; line-height: 1.4; margin-top: 10px;">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+            </div>
+            `;
+
+            document.getElementById("result-card").innerHTML = html;
+          } catch (err) {
+            document.getElementById("result-card").innerHTML = `<div class="status unsafe">Parsing Error</div><pre style="margin-top:10px">${err.message}</pre>`;
+          }
+        })
+        .catch(err => {
+          document.getElementById("result-card").innerHTML = `<div class="status unsafe">Network Error</div><pre style="margin-top:10px">${err.message}</pre>`;
+        });
+    }
+
+    /* Resource Request Algorithm */
+    function resourceRequest(userIdx, request) {
+      const u = state.users[userIdx];
+      const need = getNeed(u);
+      const steps = [];
+
+      // Step 1: check need
+      const exceedsNeed = request.some((v, j) => v > need[j]);
+      steps.push({
+        num: 'Step 1', title: 'Validate Against Maximum Need',
+        detail: `Request [${request}]\nNeed    [${need}]`,
+        pass: !exceedsNeed,
+        result: exceedsNeed ? 'DENIED — request exceeds declared maximum need' : 'PASS — request within need'
+      });
+      if (exceedsNeed) return { result: 'EXCEEDS_NEED', steps };
+
+      // Step 2: check available
+      const exceedsAvail = request.some((v, j) => v > state.available[j]);
+      steps.push({
+        num: 'Step 2', title: 'Check Resource Availability',
+        detail: `Request   [${request}]\nAvailable [${state.available}]`,
+        pass: !exceedsAvail,
+        result: exceedsAvail ? 'DENIED — not enough resources; user must wait' : 'PASS — resources available'
+      });
+      if (exceedsAvail) return { result: 'EXCEEDS_AVAILABLE', steps };
+
+      // Step 3: pretend-grant + safety
+      for (let j = 0; j < R; j++) {
+        state.available[j] -= request[j];
+        u.allocation[j] += request[j];
+      }
+      const { safe, seq, trace } = safetyAlgorithm();
+
+      steps.push({
+        num: 'Step 3', title: 'Safety Algorithm (Pretend-Grant)',
+        detail: `Temporarily granted.\nRunning safety check on new state...`,
+        pass: safe,
+        result: safe ? `SAFE — sequence found: ${seq.map(i => state.users[i].name).join(' → ')}` : 'UNSAFE — no safe sequence; rolling back'
+      });
+
+      if (!safe) {
+        for (let j = 0; j < R; j++) {
+          state.available[j] += request[j];
+          u.allocation[j] -= request[j];
+        }
+        return { result: 'UNSAFE', steps, seq: [], trace };
+      }
+      return { result: 'GRANTED', steps, seq, trace };
+    }
+
+    function releaseResources(userIdx, release) {
+      const u = state.users[userIdx];
+      if (release.some((v, j) => v > u.allocation[j])) return false;
+      for (let j = 0; j < R; j++) {
+        u.allocation[j] -= release[j];
+        state.available[j] += release[j];
+      }
+      return true;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       UI RENDERING
+       ═══════════════════════════════════════════════════════ */
+
+    function render() {
+      renderResBars();
+      renderSelects();
+      renderMatrix();
+      renderSafetyTab();
+      updateHeaderStats();
+      updateConfigDisplay();
+    }
+
+    function renderResBars() {
+      const bars = document.getElementById('res-bars');
+      bars.innerHTML = state.total.map((tot, j) => {
+        const used = tot - state.available[j];
+        const pct = Math.round((used / tot) * 100);
+        const color = RESOURCE_COLORS[j];
+        return `
+    <div class="resource-bar">
+      <div class="rb-header">
+        <span class="rb-name">
+          <span class="rb-icon" style="background:${color}"></span>
+          ${RESOURCE_NAMES[j]}
+        </span>
+        <span class="rb-nums">${state.available[j]} free / ${tot} total</span>
+      </div>
+      <div class="rb-track">
+        <div class="rb-fill" style="width:${pct}%;background:${color}"></div>
+      </div>
+      <div class="rb-sublabel"><span>${used} in use</span><span>${pct}%</span></div>
+    </div>`;
+      }).join('');
+    }
+
+    function renderSelects() {
+      const reqSel = document.getElementById('req-user');
+      const relSel = document.getElementById('rel-user');
+      const opts = state.users.map((u, i) => `<option value="${i}">${u.name}</option>`).join('');
+      reqSel.innerHTML = opts; relSel.innerHTML = opts;
+    }
+
+    function renderMatrix() {
+      const { safe, seq } = safetyAlgorithm();
+      // Status badge
+      document.getElementById('system-status-badge').innerHTML =
+        `<span class="safe-badge ${safe ? 'safe' : 'unsafe'}">${safe ? '● SAFE' : '⚠ UNSAFE'}</span>`;
+
+      // Table
+      let html = `<table>
+  <thead>
+    <tr>
+      <th rowspan="2" style="text-align:left">User</th>
+      <th colspan="3" class="th-alloc">Allocation</th>
+      <th colspan="3" class="th-group">Maximum</th>
+      <th colspan="3" class="th-need">Need</th>
+    </tr>
+    <tr>
+      <th class="col-cr">CR</th><th class="col-pj">PJ</th><th class="col-ws">WS</th>
+      <th class="col-cr">CR</th><th class="col-pj">PJ</th><th class="col-ws">WS</th>
+      <th class="col-cr">CR</th><th class="col-pj">PJ</th><th class="col-ws">WS</th>
+    </tr>
+  </thead>
+  <tbody>`;
+      state.users.forEach((u, i) => {
+        const need = getNeed(u);
+        const col = USER_COLORS[i % USER_COLORS.length];
+        html += `<tr>
+      <td><div class="user-badge"><span class="user-dot" style="background:${col}"></span>${u.name}</div></td>
+      ${u.allocation.map(v => `<td><span class="cell-val ${v === 0 ? 'cell-zero' : ''}">${v}</span></td>`).join('')}
+      ${u.maximum.map(v => `<td><span class="cell-val">${v}</span></td>`).join('')}
+      ${need.map((v, j) => {
+          const high = v > state.available[j];
+          return `<td><span class="cell-val ${v === 0 ? 'cell-zero' : high ? 'cell-high' : ''}">${v}</span></td>`;
+        }).join('')}
+    </tr>`;
+      });
+      html += `<tr style="background:rgba(0,212,255,0.05)">
+    <td><strong>Available</strong></td>
+    ${['', '', ''].map(() => '<td>—</td>').join('')}
+    ${['', '', ''].map(() => '<td>—</td>').join('')}
+    ${state.available.map(v => `<td><strong style="color:var(--accent)">${v}</strong></td>`).join('')}
+  </tr>`;
+      html += `</tbody></table>`;
+      html += `<div style="margin-top:8px;font-size:.7rem;color:var(--text3)">
+    CR = Conference Rooms &nbsp;|&nbsp; PJ = Projectors &nbsp;|&nbsp; WS = Workspaces &nbsp;|&nbsp; 
+    <span style="color:var(--warn)">■</span> Need exceeds current available
+  </div>`;
+      document.getElementById('matrix-table-wrap').innerHTML = html;
+
+      // Safe sequence
+      const seqEl = document.getElementById('safe-seq-display');
+      if (safe && seq.length) {
+        let seqHtml = `<div class="safe-sequence">`;
+        seq.forEach((i, k) => {
+          const col = USER_COLORS[i % USER_COLORS.length];
+          seqHtml += `<span class="seq-user" style="background:${col}22;color:${col};border:1px solid ${col}44;animation-delay:${k * 0.08}s">${state.users[i].name}</span>`;
+          if (k < seq.length - 1) seqHtml += `<span class="seq-arrow">→</span>`;
+        });
+        seqHtml += `</div><p style="font-size:.75rem;color:var(--text2)">All processes can complete in the above order without deadlock.</p>`;
+        seqEl.innerHTML = seqHtml;
+      } else {
+        seqEl.innerHTML = `<div class="log-entry denied"><div class="log-title">⚠ No safe sequence exists — system is in UNSAFE state</div></div>`;
+      }
+    }
+
+    function renderSafetyTab() {
+      const { safe, seq, trace } = safetyAlgorithm();
+      let html = `<div style="margin-bottom:16px">
+    <span class="safe-badge ${safe ? 'safe' : 'unsafe'}" style="font-size:.85rem;padding:6px 16px">
+      ${safe ? '✓ SAFE STATE' : '⚠ UNSAFE STATE — DEADLOCK RISK'}
+    </span>
+  </div>`;
+
+      html += `<p style="font-size:.8rem;color:var(--text2);margin-bottom:20px;line-height:1.6">
+    The Safety Algorithm simulates executing all users in a hypothetical order. If every user can eventually finish,
+    the system is safe. <strong>Work</strong> starts as Available and grows as each user "completes."
+  </p>`;
+
+      // Iteration table
+      html += `<div class="matrix-wrap"><table>
+    <thead><tr>
+      <th style="text-align:left">Step</th>
+      <th style="text-align:left">User</th>
+      <th>Need ≤ Work?</th>
+      <th class="col-cr">Work CR</th>
+      <th class="col-pj">Work PJ</th>
+      <th class="col-ws">Work WS</th>
+      <th style="text-align:left">After Release</th>
+    </tr></thead><tbody>`;
+      trace.forEach((t, k) => {
+        html += `<tr>
+      <td>${k + 1}</td>
+      <td><div class="user-badge"><span class="user-dot" style="background:${USER_COLORS[t.idx % USER_COLORS.length]}"></span>${t.user}</div></td>
+      <td><span style="color:var(--accent3)">✓ YES</span></td>
+      <td>${t.work[0]}</td><td>${t.work[1]}</td><td>${t.work[2]}</td>
+      <td style="color:var(--accent3)">[${t.workAfter.join(', ')}]</td>
+    </tr>`;
+      });
+      // Unfinished?
+      state.users.forEach((u, i) => {
+        if (!trace.find(t => t.idx === i)) {
+          html += `<tr>
+        <td>—</td>
+        <td><div class="user-badge"><span class="user-dot" style="background:${USER_COLORS[i % USER_COLORS.length]}"></span>${u.name}</div></td>
+        <td><span style="color:var(--danger)">✗ NO</span></td>
+        <td colspan="4" style="color:var(--danger)">Could not complete — deadlock</td>
+      </tr>`;
+        }
+      });
+      html += `</tbody></table></div>`;
+      document.getElementById('safety-trace').innerHTML = html;
+    }
+
+    function renderAlgoExplainer() {
+      document.getElementById('algo-explainer').innerHTML = `
+    <div class="algo-step">
+      <div class="step-num">Overview</div>
+      <div class="step-title">Banker's Algorithm for Deadlock Avoidance</div>
+      <div class="step-detail" style="font-family:var(--font-display);line-height:1.8">
+        Proposed by Edsger Dijkstra, the Banker's Algorithm treats the OS like a banker 
+        who grants loans (resources) only when the system remains in a "safe" state.
+        A safe state guarantees all processes can eventually finish.
+      </div>
+    </div>
+    <div class="algo-step step-pass">
+      <div class="step-num">Data Structures</div>
+      <div class="step-title">Available · Maximum · Allocation · Need</div>
+      <div class="step-detail">Available[j]     = currently free units of resource j
+Maximum[i][j]    = max units user i may ever request
+Allocation[i][j] = units currently held by user i
+Need[i][j]       = Maximum[i][j] − Allocation[i][j]</div>
+    </div>
+    <div class="algo-step">
+      <div class="step-num">Resource-Request Algorithm</div>
+      <div class="step-title">Three-Step Check for Every Booking</div>
+      <div class="step-detail">1. if Request[i] > Need[i]        → ERROR (exceeds declared max)
+2. if Request[i] > Available      → WAIT  (not enough free)
+3. Pretend-grant → run Safety Algo
+   if safe  → GRANT (commit the pretend state)
+   if unsafe → DENY  (roll back)</div>
+    </div>
+    <div class="algo-step step-pass">
+      <div class="step-num">Safety Algorithm</div>
+      <div class="step-title">Find a Safe Execution Sequence</div>
+      <div class="step-detail">Work  ← Available
+Finish[i] ← false  for all i
+
+Repeat until no progress:
+  find i such that Finish[i]=false and Need[i] ≤ Work
+    Work  += Allocation[i]
+    Finish[i] ← true
+
+Safe iff all Finish[i] = true</div>
+    </div>
+    <div class="algo-step step-pass">
+      <div class="step-num">Complexity</div>
+      <div class="step-title">Time: O(n² × r) &nbsp;&nbsp; Space: O(n × r)</div>
+      <div class="step-detail">n = number of users, r = number of resource types
+The inner loop of the Safety Algorithm runs O(n) per pass,
+and at most O(n) passes are needed → O(n²) per request.
+With r resources: O(n² × r).</div>
+    </div>`;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       EVENT HANDLERS
+       ═══════════════════════════════════════════════════════ */
+
+    function submitRequest() {
+      const userIdx = parseInt(document.getElementById('req-user').value);
+      const request = [
+        parseInt(document.getElementById('req-rooms').value) || 0,
+        parseInt(document.getElementById('req-proj').value) || 0,
+        parseInt(document.getElementById('req-work').value) || 0,
+      ];
+      if (request.every(v => v === 0)) { showToast('warning', 'Please request at least 1 resource.'); return; }
+
+      reqCount++;
+      const userName = state.users[userIdx].name;
+      const { result, steps, seq } = resourceRequest(userIdx, request);
+
+      // Log entry
+      const ts = new Date().toLocaleTimeString();
+      let entry;
+      const resStr = `[CR:${request[0]} PJ:${request[1]} WS:${request[2]}]`;
+
+      if (result === 'GRANTED') {
+        grantedCount++;
+        showToast('success', `✓ Booking granted for ${userName}`);
+        entry = {
+          type: 'granted', icon: '✅', title: `Booking Granted — ${userName}`,
+          body: `Requested ${resStr}. System remains SAFE.`,
+          seq: seq.map(i => state.users[i].name), time: ts
+        };
+      } else if (result === 'EXCEEDS_NEED') {
+        deniedCount++;
+        showToast('error', '✗ Denied: exceeds declared maximum need');
+        entry = {
+          type: 'denied', icon: '🚫', title: `Denied (Exceeds Need) — ${userName}`,
+          body: `Requested ${resStr}, but maximum need is [CR:${getNeed(state.users[userIdx]).join(' PJ:')} WS:...]`, time: ts
+        };
+      } else if (result === 'EXCEEDS_AVAILABLE') {
+        deniedCount++;
+        showToast('warning', `⏳ ${userName} must wait — insufficient resources`);
+        entry = {
+          type: 'warning', icon: '⏳', title: `On Hold (Insufficient Available) — ${userName}`,
+          body: `Requested ${resStr}. Available: [CR:${state.available[0]} PJ:${state.available[1]} WS:${state.available[2]}]. User must wait.`, time: ts
+        };
+      } else {
+        deniedCount++;
+        showToast('error', '✗ Denied: would cause deadlock (UNSAFE state)');
+        entry = {
+          type: 'denied', icon: '⛔', title: `Denied (Unsafe State) — ${userName}`,
+          body: `Requested ${resStr}. Granting would leave system with no safe sequence — deadlock risk avoided.`, time: ts
+        };
+      }
+
+      logEntries.unshift(entry);
+      renderLog();
+      renderLastRequestTrace(userName, request, steps, result, seq);
+      render();
+      // switch to algo tab for first request
+      if (reqCount === 1) switchTab('algo', document.querySelectorAll('.tab-btn')[3]);
+    }
+
+    function submitRelease() {
+      const userIdx = parseInt(document.getElementById('rel-user').value);
+      const release = [
+        parseInt(document.getElementById('rel-rooms').value) || 0,
+        parseInt(document.getElementById('rel-proj').value) || 0,
+        parseInt(document.getElementById('rel-work').value) || 0,
+      ];
+      if (release.every(v => v === 0)) { showToast('warning', 'Please specify resources to release.'); return; }
+      const userName = state.users[userIdx].name;
+      const ok = releaseResources(userIdx, release);
+      if (!ok) { showToast('error', 'Cannot release more than currently allocated.'); return; }
+      const ts = new Date().toLocaleTimeString();
+      logEntries.unshift({
+        type: 'release', icon: '🔓', title: `Resources Released — ${userName}`,
+        body: `Released [CR:${release[0]} PJ:${release[1]} WS:${release[2]}]. Returned to available pool.`, time: ts
+      });
+      renderLog();
+      render();
+      showToast('info', `🔓 Resources released by ${userName}`);
+    }
+
+    function addUser() {
+      const name = document.getElementById('new-user-name').value.trim();
+      if (!name) { showToast('warning', 'Please enter a user name.'); return; }
+      if (state.users.find(u => u.name.toLowerCase() === name.toLowerCase())) {
+        showToast('error', 'A user with that name already exists.'); return;
+      }
+      const max = [
+        parseInt(document.getElementById('new-max-rooms').value) || 0,
+        parseInt(document.getElementById('new-max-proj').value) || 0,
+        parseInt(document.getElementById('new-max-work').value) || 0,
+      ];
+      state.users.push({ name, allocation: [0, 0, 0], maximum: max });
+      document.getElementById('new-user-name').value = '';
+      render();
+      showToast('success', `User "${name}" registered successfully.`);
+    }
+
+    function renderLog() {
+      const el = document.getElementById('log-list');
+      if (logEntries.length === 0) {
+        el.innerHTML = `<div class="empty-state"><div class="icon">📋</div>No requests yet</div>`;
+        return;
+      }
+      el.innerHTML = logEntries.map(e => {
+        let seqHtml = '';
+        if (e.seq && e.seq.length) {
+          seqHtml = `<div class="log-safe-seq">Safe seq: ${e.seq.map((n, k) => {
+            const col = USER_COLORS[state.users.findIndex(u => u.name === n) % USER_COLORS.length];
+            return `<span class="log-seq-badge" style="background:${col}22;color:${col}">${n}</span>${k < e.seq.length - 1 ? '<span style="color:var(--text3)">→</span>' : ''}`;
+          }).join(' ')}</div>`;
+        }
+        return `<div class="log-entry ${e.type}">
+      <div class="log-header">
+        <div class="log-title">${e.icon} ${e.title}</div>
+        <div class="log-time">${e.time}</div>
+      </div>
+      <div class="log-body">${e.body}${seqHtml}</div>
+    </div>`;
+      }).join('');
+    }
+
+    function renderLastRequestTrace(userName, request, steps, result, seq) {
+      const resStr = `[CR:${request[0]} PJ:${request[1]} WS:${request[2]}]`;
+      let html = `<div class="algo-step ${result === 'GRANTED' ? 'step-pass' : result === 'EXCEEDS_AVAILABLE' ? 'step-warn' : 'step-fail'}">
+    <div class="step-num">Last Request</div>
+    <div class="step-title">${userName} → ${resStr}</div>
+    <div class="step-detail"></div>
+  </div>`;
+      steps.forEach(s => {
+        const cls = s.pass === undefined ? '' : (s.pass ? 'step-pass' : 'step-fail');
+        html += `<div class="algo-step ${cls}">
+      <div class="step-num">${s.num}</div>
+      <div class="step-title">${s.title}</div>
+      <div class="step-detail">${s.detail}</div>
+      <div class="step-result ${s.pass ? 'result-pass' : s.pass === false ? 'result-fail' : 'result-wait'}">${s.result}</div>
+    </div>`;
+      });
+      document.getElementById('last-request-trace').innerHTML = html;
+    }
+
+    function clearLog() { logEntries = []; renderLog(); }
+
+    function updateHeaderStats() {
+      document.getElementById('hstat-users').textContent = state.users.length;
+      document.getElementById('hstat-reqs').textContent = reqCount;
+      document.getElementById('hstat-granted').textContent = grantedCount;
+      document.getElementById('hstat-denied').textContent = deniedCount;
+    }
+
+    function updateConfigDisplay() {
+      document.getElementById('cfg-total-rooms').textContent = state.total[0];
+      document.getElementById('cfg-total-proj').textContent = state.total[1];
+      document.getElementById('cfg-total-work').textContent = state.total[2];
+    }
+
+    /* ── Tabs ── */
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    /* ── Reset Modal ── */
+    function openResetModal() { document.getElementById('reset-modal').classList.add('open') }
+    function closeResetModal() { document.getElementById('reset-modal').classList.remove('open') }
+    function applyReset() {
+      const rooms = parseInt(document.getElementById('cfg-rooms-input').value) || 10;
+      const proj = parseInt(document.getElementById('cfg-proj-input').value) || 5;
+      const work = parseInt(document.getElementById('cfg-work-input').value) || 7;
+      state.total = [rooms, proj, work];
+      // Reset to default users
+      state.users = [
+        { name: 'Alice', allocation: [0, 1, 0], maximum: [Math.min(7, rooms), Math.min(5, proj), Math.min(3, work)] },
+        { name: 'Bob', allocation: [2, 0, 0], maximum: [Math.min(3, rooms), Math.min(2, proj), Math.min(2, work)] },
+        { name: 'Carol', allocation: [3, 0, 2], maximum: [Math.min(9, rooms), 0, Math.min(2, work)] },
+        { name: 'Dave', allocation: [2, 1, 1], maximum: [Math.min(2, rooms), Math.min(2, proj), Math.min(2, work)] },
+        { name: 'Eve', allocation: [0, 0, 2], maximum: [Math.min(4, rooms), Math.min(3, proj), Math.min(3, work)] },
+      ];
+      // Recalculate available
+      const used = [0, 0, 0];
+      state.users.forEach(u => u.allocation.forEach((v, j) => used[j] += v));
+      state.available = state.total.map((t, j) => Math.max(0, t - used[j]));
+      reqCount = 0; grantedCount = 0; deniedCount = 0; logEntries = [];
+      closeResetModal();
+      render();
+      renderLog();
+      showToast('info', 'System reset with new configuration.');
+    }
+
+    /* ── Toast ── */
+    function showToast(type, msg) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.style.animation = 'toastOut .3s ease forwards'; setTimeout(() => el.remove(), 300) }, 3000);
+    }
+
+
+
+    /* ── INIT ── */
+    render();
+    renderLog();
+    renderAlgoExplainer();
+    document.getElementById('last-request-trace').innerHTML = `
+  <div class="empty-state"><div class="icon">⚡</div>Submit a booking request to see the step-by-step trace here</div>`;
+
+  function runAlgo() {
+      fetch("https://online-resource-booking-system.onrender.com/run")
+        .then(res => res.text())
+        .then(data => {
+          document.getElementById("output").innerText = data;
+        });
+    }
+
+  </script>
+</body>
+
+</html>
